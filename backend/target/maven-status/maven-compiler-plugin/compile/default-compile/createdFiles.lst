@@ -1,0 +1,5 @@
+pl\hospital\benchmark\service\DatasetService.class
+pl\hospital\benchmark\config\FhirClientConfig.class
+pl\hospital\benchmark\controller\DatasetController.class
+pl\hospital\benchmark\dto\DatasetDto.class
+pl\hospital\benchmark\HospitalBenchmarkApplication.class

@@ -1,0 +1,78 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hospital-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      HAPI_DB_PASSWORD: ${HAPI_DB_PASSWORD}
+      BENCHMARK_DB_PASSWORD: ${BENCHMARK_DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  hapi:
+    image: hapiproject/hapi:v7.6.0
+    container_name: hospital-hapi
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/hospital_fhir
+      SPRING_DATASOURCE_USERNAME: hapi_user
+      SPRING_DATASOURCE_PASSWORD: ${HAPI_DB_PASSWORD}
+      SPRING_CONFIG_ADDITIONAL_LOCATION: optional:file:/app/config/
+    volumes:
+      - ./infrastructure/hapi/application.yaml:/app/config/application.yaml:ro
+    ports:
+      - "8080:8080"
+
+  hapi-importer:
+    image: curlimages/curl:8.11.1
+    container_name: hospital-hapi-importer
+    depends_on:
+      hapi:
+        condition: service_started
+    user: "0:0"
+    environment:
+      FHIR_BASE_URL: http://hapi:8080/fhir
+    volumes:
+      - ./data/import:/data:ro
+      - fhir_import_state:/state
+      - ./infrastructure/hapi/import-fhir.sh:/import-fhir.sh:ro
+    entrypoint: ["/bin/sh", "/import-fhir.sh"]
+
+  backend:
+    build:
+      context: ./backend
+    container_name: hospital-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      hapi:
+        condition: service_started
+      hapi-importer:
+        condition: service_completed_successfully
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/hospital_benchmark
+      DB_USERNAME: benchmark_user
+      DB_PASSWORD: ${BENCHMARK_DB_PASSWORD}
+      FHIR_BASE_URL: http://hapi:8080/fhir
+    ports:
+      - "8081:8081"
+
+volumes:
+  postgres_data:
+  fhir_import_state:

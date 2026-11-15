@@ -1,0 +1,15 @@
+Najważniejsze tabele
+Tabela HAPI	        Znaczenie	                                                Czy będzie istotna dla benchmarku?
+HFJ_RESOURCE	    Główny rekord każdego zasobu FHIR; m.in. typ i logiczny ID	Tak – orientacja w przechowywaniu zasobów
+HFJ_RES_VER	        Historia wersji zasobu i treść kolejnych wersji	            Tak – historia zmian i odtwarzanie
+HFJ_RES_LINK	    Powiązania referencyjne między zasobami	                    Tak – relacje Patient–Encounter itd.
+HFJ_SPIDX_DATE	    Indeks parametrów wyszukiwania typu data	                Tak – np. zakresy dat
+HFJ_SPIDX_TOKEN	    Indeks tokenów, np. kody, statusy, identyfikatory	        Tak – kody LOINC, SNOMED, statusy
+HFJ_SPIDX_STRING	Indeks wyszukiwania tekstowego	                            Tak – wyszukiwanie po nazwach
+HFJ_SPIDX_NUMBER	Indeks parametrów liczbowych	                            Tak – wyniki liczbowe
+HFJ_SPIDX_QUANTITY	Indeks wartości z jednostkami	                            Tak – np. ciśnienie, masa
+HFJ_SPIDX_URI	    Indeks parametrów URI	                                    Rzadziej
+HFJ_TAG_DEF	        Definicje tagów, profili i security labels	                Przydatna przy klasyfikacji
+HFJ_RES_TAG	        Tagi przypisane do zasobów	                                Przydatna przy filtrowaniu
+HFJ_FORCED_ID	    Mapowanie wymuszonych/logicznych identyfikatorów	        Raczej diagnostycznie
+HFJ_SEARCH	        Informacje o zapisanych wyszukiwaniach	                    Raczej technicznie
