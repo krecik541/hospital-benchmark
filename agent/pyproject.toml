@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hospital-benchmark-agent"
+version = "0.1.0"
+description = "LangGraph/MCP agent for the synthetic FHIR benchmark"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=2.12,<3",
+    "httpx>=0.27,<1",
+    "langchain>=1,<2",
+    "langchain-openai>=0.3,<2",
+    "langgraph>=0.3,<2",
+    "pydantic>=2.7,<3",
+]
+
+[project.scripts]
+hospital-agent = "hospital_agent.cli:main"
+hospital-mcp = "hospital_agent.mcp_server:main"
+hospital-agent-benchmark = "hospital_agent.benchmark:main"
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

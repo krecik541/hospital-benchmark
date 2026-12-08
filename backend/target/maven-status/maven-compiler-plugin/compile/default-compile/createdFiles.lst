@@ -1,5 +1,9 @@
 pl\hospital\benchmark\service\DatasetService.class
 pl\hospital\benchmark\config\FhirClientConfig.class
 pl\hospital\benchmark\controller\DatasetController.class
+pl\hospital\benchmark\dto\FhirToolRequest.class
+pl\hospital\benchmark\controller\FhirToolController.class
 pl\hospital\benchmark\dto\DatasetDto.class
 pl\hospital\benchmark\HospitalBenchmarkApplication.class
+pl\hospital\benchmark\service\FhirToolService$SearchDefinition.class
+pl\hospital\benchmark\service\FhirToolService.class

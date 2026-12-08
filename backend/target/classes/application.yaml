@@ -15,6 +15,11 @@ spring:
 fhir:
   base-url: ${FHIR_BASE_URL:http://localhost:8080/fhir}
 
+agent:
+  api-key: ${AGENT_API_KEY:}
+  allowed-patient-ids: ${AGENT_ALLOWED_PATIENT_IDS:}
+  fhir-writes-enabled: ${FHIR_WRITES_ENABLED:false}
+
 management:
   endpoints:
     web:

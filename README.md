@@ -26,6 +26,20 @@ Importer zapisuje znaczniki zaimportowanych plików w wolumenie
 `fhir_import_state`, dzięki czemu ponowne uruchomienie nie wysyła tych samych
 transaction bundles ponownie.
 
+## Agent, dane testowe i ground truth
+
+Instrukcje uruchamiania agenta LangGraph/MCP, tworzenia pacjentów Synthea,
+zakresu narzędzi FHIR, ground truth oraz sandboxa Python znajdują się w
+[docs/agent-usage.md](./docs/agent-usage.md).
+Format ground truth, reguły pewności i typy generowanych zadań opisuje
+[docs/ground-truth.md](./docs/ground-truth.md).
+
+Pełny eksperyment można przygotować i uruchomić na Windows, macOS lub Linuxie:
+`uv run --project agent python scripts/run_experiment.py --count 10 --seed 20261206 --agent-name model-a`.
+Skrypt automatyzuje zależności projektu, pobranie Synthea, generowanie/import
+kohorty, uruchomienie sandboxa i zapis raportu; wymagane pozostaje
+skonfigurowanie endpointu modelu.
+
 ## Struktura repozytorium
 
 hospital-benchmark/

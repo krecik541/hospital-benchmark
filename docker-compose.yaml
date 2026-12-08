@@ -70,6 +70,9 @@ services:
       DB_USERNAME: benchmark_user
       DB_PASSWORD: ${BENCHMARK_DB_PASSWORD}
       FHIR_BASE_URL: http://hapi:8080/fhir
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+      AGENT_ALLOWED_PATIENT_IDS: ${AGENT_ALLOWED_PATIENT_IDS:-}
+      FHIR_WRITES_ENABLED: ${FHIR_WRITES_ENABLED:-false}
     ports:
       - "8081:8081"
 

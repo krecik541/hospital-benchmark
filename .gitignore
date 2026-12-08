@@ -1,1 +1,18 @@
 .env
+
+# Python environments and generated files
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# Maven build output
+backend/target/
+
+# Generated experiment data
+data/generated/
+data/ground_truth/
+data/import/fhir/*.json
+data/benchmark/private/
+data/benchmark/public/
+data/benchmark/results/
