@@ -37,8 +37,8 @@ Format ground truth, reguły pewności i typy generowanych zadań opisuje
 Pełny eksperyment można przygotować i uruchomić na Windows, macOS lub Linuxie:
 `uv run --project agent python scripts/run_experiment.py --count 10 --seed 20261206 --agent-name model-a`.
 Skrypt automatyzuje zależności projektu, pobranie Synthea, generowanie/import
-kohorty, uruchomienie sandboxa i zapis raportu; wymagane pozostaje
-skonfigurowanie endpointu modelu.
+kohorty, wstrzykiwanie scenariuszy, uruchomienie sandboxa i zapis raportu;
+wymagane pozostaje skonfigurowanie endpointu modelu.
 
 ## Struktura repozytorium
 

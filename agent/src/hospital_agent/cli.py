@@ -1,12 +1,41 @@
 import argparse
 import os
+from urllib.parse import urlsplit
 
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 from langchain.agents import create_agent
 
 from hospital_agent.backend import BackendClient
 from hospital_agent.instructions import SYSTEM_INSTRUCTIONS
 from hospital_agent.tools import create_agent_tools
+
+
+def _create_chat_model(model_name: str, base_url: str, api_key: str) -> BaseChatModel:
+    parsed_url = urlsplit(base_url)
+    if (
+        parsed_url.scheme in {"http", "https"}
+        and parsed_url.hostname in {"localhost", "127.0.0.1", "::1"}
+        and parsed_url.port == 11434
+        and parsed_url.path.rstrip("/") in {"", "/v1"}
+        and not parsed_url.query
+        and not parsed_url.fragment
+    ):
+        ollama_base_url = f"{parsed_url.scheme}://{parsed_url.netloc}"
+        return ChatOllama(
+            model=model_name,
+            base_url=ollama_base_url,
+            temperature=0,
+            num_ctx=16_384,
+        )
+
+    return ChatOpenAI(
+        model=model_name,
+        base_url=base_url,
+        api_key=api_key,
+        temperature=0,
+    )
 
 
 def main() -> None:
@@ -39,12 +68,7 @@ def main() -> None:
         include_code=not args.no_code,
     )
 
-    model = ChatOpenAI(
-        model=model_name,
-        base_url=base_url,
-        api_key=api_key,
-        temperature=0,
-    )
+    model = _create_chat_model(model_name, base_url, api_key)
     agent = create_agent(model, tools, system_prompt=SYSTEM_INSTRUCTIONS)
     user_task = args.task
     if args.patient_id:

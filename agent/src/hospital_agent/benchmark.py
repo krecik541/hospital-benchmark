@@ -240,7 +240,9 @@ def evaluate(
 
 
 def generate_tasks(
-    ground_truth_dir: Path, limit: int | None = None
+    ground_truth_dir: Path,
+    limit: int | None = None,
+    scenario_ground_truth_path: Path | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     if not ground_truth_dir.is_dir():
         raise ValueError(f"Ground-truth directory does not exist: {ground_truth_dir}")
@@ -724,6 +726,53 @@ def generate_tasks(
             cohort_evidence,
         )
 
+    if scenario_ground_truth_path is not None:
+        scenario_manifest = _read_json(scenario_ground_truth_path)
+        if not isinstance(scenario_manifest, dict) or not isinstance(
+            scenario_manifest.get("cases"), list
+        ):
+            raise ValueError(
+                f"Scenario ground truth must contain a cases array: "
+                f"{scenario_ground_truth_path}"
+            )
+        for case in scenario_manifest["cases"]:
+            if not isinstance(case, dict):
+                raise ValueError("Every scenario ground-truth case must be an object")
+            scenario_id = case.get("id")
+            patient_id = case.get("patient_id")
+            category = case.get("category")
+            prompt = case.get("prompt")
+            expected = case.get("expected")
+            evidence = case.get("evidence")
+            if not all(
+                isinstance(value, str) and value.strip()
+                for value in (scenario_id, patient_id, category, prompt)
+            ):
+                raise ValueError("Scenario cases require id, patient_id, category, and prompt")
+            if not isinstance(expected, list) or not all(
+                isinstance(value, str) for value in expected
+            ):
+                raise ValueError(f"Scenario {scenario_id} has invalid expected facts")
+            if not isinstance(evidence, list) or not all(
+                isinstance(value, str) for value in evidence
+            ):
+                raise ValueError(f"Scenario {scenario_id} has invalid evidence citations")
+            task_id = f"{patient_id}-scenario-{scenario_id}"
+            if task_id in answer_key:
+                raise ValueError(f"Duplicate scenario task ID: {task_id}")
+            tasks.append({
+                "id": task_id,
+                "patient_id": patient_id,
+                "category": category,
+                "answer_field": "facts",
+                "evidence_field": "evidence",
+                "prompt": prompt,
+            })
+            answer_key[task_id] = {
+                "expected": sorted(set(expected)),
+                "evidence": sorted(set(evidence)),
+            }
+
     tasks.sort(key=lambda task: (task["patient_id"], task["category"], task["id"]))
     if limit is not None:
         tasks_by_patient_category: dict[str, dict[str, list[dict[str, Any]]]] = {}
@@ -763,6 +812,7 @@ def _run_agent(
     tasks: list[dict[str, Any]],
     command_template: list[str],
     timeout_seconds: float,
+    responses_output: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, float], dict[str, str]]:
     allowed_placeholders = {"{task_id}", "{patient_id}", "{prompt}"}
     if not command_template or any(not isinstance(part, str) for part in command_template):
@@ -773,8 +823,12 @@ def _run_agent(
     responses: dict[str, Any] = {}
     elapsed: dict[str, float] = {}
     errors: dict[str, str] = {}
-    for task in tasks:
+    for task_index, task in enumerate(tasks, start=1):
         task_id = task["id"]
+        print(
+            f"[{task_index}/{len(tasks)}] Starting {task_id}",
+            flush=True,
+        )
         prompt = (
             task["prompt"]
             + f"\n\nOutput only a JSON object. Put the expected values in "
@@ -796,6 +850,7 @@ def _run_agent(
                 part = part.replace(placeholder, value)
             command.append(part)
         started = time.monotonic()
+        status = "failed"
         try:
             completed = subprocess.run(
                 command,
@@ -823,9 +878,20 @@ def _run_agent(
                 errors[task_id] = "Agent output must be a JSON object"
                 continue
             responses[task_id] = response
+            status = "completed"
         except subprocess.TimeoutExpired:
             elapsed[task_id] = time.monotonic() - started
             errors[task_id] = f"Agent exceeded the {timeout_seconds:g}s task timeout"
+            status = "timed out"
+        finally:
+            elapsed.setdefault(task_id, time.monotonic() - started)
+            if responses_output:
+                _write_json(responses_output, responses)
+            print(
+                f"[{task_index}/{len(tasks)}] {status} {task_id} "
+                f"in {elapsed[task_id]:.1f}s",
+                flush=True,
+            )
     return responses, elapsed, errors
 
 
@@ -871,6 +937,7 @@ def main() -> None:
     generate_parser.add_argument("--ground-truth-dir", required=True, type=Path)
     generate_parser.add_argument("--tasks-output", required=True, type=Path)
     generate_parser.add_argument("--key-output", required=True, type=Path)
+    generate_parser.add_argument("--scenario-ground-truth", type=Path)
     generate_parser.add_argument("--limit", type=int)
 
     evaluate_parser = subparsers.add_parser(
@@ -904,7 +971,11 @@ def main() -> None:
         if args.tasks_output.resolve() == args.key_output.resolve():
             parser.error("Public tasks and the private answer key need separate files")
         try:
-            tasks, answer_key = generate_tasks(args.ground_truth_dir, args.limit)
+            tasks, answer_key = generate_tasks(
+                args.ground_truth_dir,
+                args.limit,
+                args.scenario_ground_truth,
+            )
         except (OSError, ValueError, json.JSONDecodeError) as exception:
             parser.error(str(exception))
         _write_json(args.tasks_output, tasks)
@@ -937,7 +1008,10 @@ def main() -> None:
                 raise ValueError("--timeout must be a positive finite number")
             command_template = json.loads(args.command_json)
             responses, elapsed, errors = _run_agent(
-                validated_tasks, command_template, args.timeout
+                validated_tasks,
+                command_template,
+                args.timeout,
+                args.responses_output,
             )
             report = evaluate(
                 validated_tasks,
@@ -947,8 +1021,6 @@ def main() -> None:
                 elapsed,
                 errors,
             )
-            if args.responses_output:
-                _write_json(args.responses_output, responses)
     except (OSError, ValueError, json.JSONDecodeError) as exception:
         parser.error(str(exception))
 

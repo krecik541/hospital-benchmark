@@ -2,7 +2,6 @@
 """Prepare and run one reproducible FHIR-agent benchmark experiment."""
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -14,6 +13,11 @@ import time
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
+
+if __package__:
+    from .stage_generated import staged_bundle_matches
+else:
+    from stage_generated import staged_bundle_matches
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RUN_ID_PATTERN = re.compile(r"^\d{8}T\d{6}Z_-?\d+$")
@@ -102,12 +106,26 @@ def run_generation(command: list[str]) -> str:
     return run_id
 
 
-def file_hash(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def patient_ids_from_bundles(paths: list[Path]) -> set[str]:
+    patient_ids = set()
+    for path in paths:
+        bundle = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(bundle, dict) or bundle.get("resourceType") != "Bundle":
+            continue
+        entries = bundle.get("entry", [])
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            resource = entry.get("resource")
+            if (
+                isinstance(resource, dict)
+                and resource.get("resourceType") == "Patient"
+                and isinstance(resource.get("id"), str)
+            ):
+                patient_ids.add(resource["id"])
+    return patient_ids
 
 
 def ensure_staged_bundles(source: Path, destination: Path) -> None:
@@ -116,14 +134,27 @@ def ensure_staged_bundles(source: Path, destination: Path) -> None:
         raise FileNotFoundError(f"No FHIR JSON bundles found in {source}")
     conflicts = [destination / path.name for path in files if (destination / path.name).exists()]
     if conflicts:
-        if len(conflicts) != len(files) or any(
-            file_hash(source / path.name) != file_hash(path) for path in conflicts
-        ):
+        same_staged_cohort = len(conflicts) == len(files) and all(
+            staged_bundle_matches(source / path.name, path) for path in conflicts
+        )
+        if same_staged_cohort:
+            print("FHIR bundles are already staged; leaving them unchanged.")
+            return
+        overlapping_ids = patient_ids_from_bundles(files) & patient_ids_from_bundles(conflicts)
+        if overlapping_ids:
+            sample_ids = ", ".join(sorted(overlapping_ids)[:5])
             raise FileExistsError(
-                f"Import directory contains conflicting cohort files: {destination}"
+                f"The generated cohort reuses {len(overlapping_ids)} Patient ID(s) "
+                f"already present in '{destination}' (for example: {sample_ids}). "
+                "Synthea produces the same patient IDs when reusing a seed, but "
+                "the bundle contents differ. Choose a new --seed for a separate "
+                "cohort, or deliberately use an isolated/reset FHIR database; "
+                "the runner will not overwrite or mix these bundles."
             )
-        print("FHIR bundles are already staged; leaving them unchanged.")
-        return
+        raise FileExistsError(
+            f"Import directory contains conflicting cohort files: {destination}. "
+            "The runner will not overwrite existing bundles."
+        )
     run_checked([
         "uv", "run", "--project", "agent", "python", "scripts/stage_generated.py",
         "--input-dir", str(source), "--output-dir", str(destination),
@@ -134,10 +165,50 @@ def run_id_paths(run_id: str) -> tuple[Path, Path]:
     if not RUN_ID_PATTERN.fullmatch(run_id):
         raise ValueError(f"Invalid Run ID: {run_id}")
     run_root = PROJECT_ROOT / "data" / "generated" / run_id
-    fhir_directory = run_root / "fhir"
-    if not fhir_directory.is_dir():
+    source_directory = run_root / "fhir"
+    if not source_directory.is_dir():
         raise FileNotFoundError(f"No generated FHIR bundles found for Run ID {run_id}")
+    scenario_directory = run_root / "fhir_scenarios"
+    fhir_directory = scenario_directory if scenario_directory.is_dir() else source_directory
     return run_root, fhir_directory
+
+
+def scenario_ground_truth_is_covered(
+    ground_truth_directory: Path, scenario_manifest: dict[str, object]
+) -> bool:
+    expected_by_patient: dict[str, set[str]] = {}
+    cases = scenario_manifest.get("cases")
+    if not isinstance(cases, list):
+        raise ValueError("Scenario ground truth has no cases array")
+    for case in cases:
+        if not isinstance(case, dict):
+            raise ValueError("Scenario ground truth contains an invalid case")
+        patient_id = case.get("patient_id")
+        evidence = case.get("evidence")
+        if not isinstance(patient_id, str) or not isinstance(evidence, list):
+            raise ValueError("Scenario case has invalid patient ID or evidence")
+        expected_by_patient.setdefault(patient_id, set()).update(
+            value for value in evidence if isinstance(value, str)
+        )
+
+    for patient_id, expected in expected_by_patient.items():
+        path = ground_truth_directory / f"{patient_id}.json"
+        if not path.is_file():
+            return False
+        patient = json.loads(path.read_text(encoding="utf-8"))
+        facts = patient.get("facts") if isinstance(patient, dict) else None
+        if not isinstance(facts, list):
+            return False
+        actual = {
+            f"{fact.get('resourceType')}/{fact.get('id')}"
+            for fact in facts
+            if isinstance(fact, dict)
+            and isinstance(fact.get("resourceType"), str)
+            and isinstance(fact.get("id"), str)
+        }
+        if not expected <= actual:
+            return False
+    return True
 
 
 def wait_for_http(name: str, url: str, timeout: int = 180) -> None:
@@ -154,6 +225,76 @@ def wait_for_http(name: str, url: str, timeout: int = 180) -> None:
     raise TimeoutError(f"{name} did not become ready in {timeout}s: {last_error}")
 
 
+def wait_for_docker_engine(timeout_seconds: int = 120) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    last_error = "No response received."
+    print(f"Waiting up to {timeout_seconds}s for Docker Engine...")
+    while time.monotonic() < deadline:
+        result = subprocess.run(
+            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode == 0:
+            print(f"Docker Engine is ready (version {result.stdout.strip()}).")
+            return
+        last_error = (result.stderr or result.stdout).strip()
+        time.sleep(2)
+    raise TimeoutError(
+        "Docker Engine did not become available. Start Docker Desktop, wait for "
+        "the Linux engine to finish starting, and verify `docker info`. "
+        f"Last error: {last_error}"
+    )
+
+
+def sync_database_role_passwords(timeout_seconds: int = 120) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    last_error = "PostgreSQL is not ready."
+    while time.monotonic() < deadline:
+        ready = subprocess.run(
+            ["docker", "compose", "exec", "-T", "postgres", "pg_isready", "-U", "postgres"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if ready.returncode == 0:
+            break
+        last_error = (ready.stderr or ready.stdout).strip()
+        time.sleep(2)
+    else:
+        raise TimeoutError(
+            f"PostgreSQL did not become ready in {timeout_seconds}s: {last_error}"
+        )
+
+    password_sync_sql = (
+        "\\getenv hapi_password HAPI_DB_PASSWORD\n"
+        "\\getenv benchmark_password BENCHMARK_DB_PASSWORD\n"
+        "ALTER ROLE hapi_user WITH PASSWORD :'hapi_password';\n"
+        "ALTER ROLE benchmark_user WITH PASSWORD :'benchmark_password';\n"
+    )
+    synchronized = subprocess.run(
+        [
+            "docker", "compose", "exec", "-T", "-u", "postgres", "postgres",
+            "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1",
+        ],
+        cwd=PROJECT_ROOT,
+        input=password_sync_sql,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if synchronized.returncode != 0:
+        detail = (synchronized.stderr or synchronized.stdout).strip()
+        raise RuntimeError(
+            "Could not synchronize PostgreSQL application-role passwords from "
+            f"the current Compose environment: {detail}"
+        )
+    print("PostgreSQL application-role passwords match the current Compose environment.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--count", type=int, default=10)
@@ -166,6 +307,11 @@ def main() -> None:
     parser.add_argument("--task-limit", type=int, default=0)
     parser.add_argument("--timeout-seconds", type=int, default=180)
     parser.add_argument("--max-actions", type=int, default=8)
+    parser.add_argument(
+        "--scenario-difficulty",
+        choices=("easy", "medium", "hard", "expert"),
+        default="hard",
+    )
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
 
@@ -201,20 +347,71 @@ def main() -> None:
             parser.error("Set OPENAI_API_KEY in .env or the environment.")
         if shutil.which("docker") is None:
             parser.error("Docker with Compose is required; install it and add it to PATH.")
-        run_checked(["docker", "info", "--format", "{{.ServerVersion}}"])
+        wait_for_docker_engine()
 
     run_checked(["uv", "sync", "--project", "agent", "--extra", "test"])
 
     if args.run_id:
         run_id = args.run_id
-        _, fhir_directory = run_id_paths(run_id)
+        run_root, _ = run_id_paths(run_id)
     else:
         generation_command = [
             "uv", "run", "--project", "agent", "python", "scripts/generate_patients.py",
             "--count", str(args.count), "--seed", str(args.seed), "--state", args.state,
         ]
         run_id = run_generation(generation_command)
-        _, fhir_directory = run_id_paths(run_id)
+        run_root, _ = run_id_paths(run_id)
+
+    source_fhir_directory = run_root / "fhir"
+    fhir_directory = run_root / "fhir_scenarios"
+    scenario_ground_truth_path = (
+        PROJECT_ROOT / "data" / "benchmark" / "private"
+        / f"{run_id}-scenario-ground-truth.json"
+    )
+    scenario_seed = int(run_id.rsplit("_", 1)[1])
+    scenario_anchor_date = time.strptime(run_id[:8], "%Y%m%d")
+    scenario_anchor_iso = time.strftime("%Y-%m-%d", scenario_anchor_date)
+    augmented_exists = fhir_directory.is_dir() and any(fhir_directory.iterdir())
+    scenario_key_exists = scenario_ground_truth_path.is_file()
+    if augmented_exists != scenario_key_exists:
+        raise RuntimeError(
+            f"Scenario preparation for Run ID {run_id} is incomplete. Keep both "
+            f"'{fhir_directory}' and '{scenario_ground_truth_path}', or remove both "
+            "and rerun preparation."
+        )
+    if not augmented_exists:
+        run_checked([
+            "uv", "run", "--project", "agent", "python", "-m",
+            "hospital_agent.scenario_injection",
+            "--input-dir", str(source_fhir_directory),
+            "--output-dir", str(fhir_directory),
+            "--ground-truth-output", str(scenario_ground_truth_path),
+            "--run-id", run_id,
+            "--seed", str(scenario_seed),
+            "--difficulty", args.scenario_difficulty,
+            "--anchor-date", scenario_anchor_iso,
+        ])
+    else:
+        try:
+            scenario_manifest = json.loads(
+                scenario_ground_truth_path.read_text(encoding="utf-8")
+            )
+        except json.JSONDecodeError as exception:
+            raise RuntimeError(
+                f"Existing scenario ground truth is invalid JSON: {scenario_ground_truth_path}"
+            ) from exception
+        if (
+            not isinstance(scenario_manifest, dict)
+            or scenario_manifest.get("run_id") != run_id
+            or scenario_manifest.get("seed") != scenario_seed
+            or scenario_manifest.get("difficulty") != args.scenario_difficulty
+            or not isinstance(scenario_manifest.get("cases"), list)
+            or scenario_manifest.get("case_count") != len(scenario_manifest["cases"])
+        ):
+            raise RuntimeError(
+                "The existing Run ID was prepared with different scenario settings. "
+                "Use its original --scenario-difficulty, or generate a new Run ID."
+            )
 
     ground_truth_directory = (
         PROJECT_ROOT / "data" / "ground_truth" / run_id / "v2"
@@ -224,28 +421,58 @@ def main() -> None:
         if ground_truth_directory.is_dir()
         else []
     )
-    if not ground_truth_files:
-        run_checked([
-            "uv", "run", "--project", "agent", "python", "-m",
-            "hospital_agent.ground_truth", "--input-dir", str(fhir_directory),
-            "--output-dir", str(ground_truth_directory),
-        ])
-    else:
-        for path in ground_truth_files:
-            try:
-                ground_truth_patient = json.loads(path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exception:
-                raise RuntimeError(
-                    f"Existing ground truth is not valid JSON: {path}"
-                ) from exception
-            if (
-                not isinstance(ground_truth_patient, dict)
-                or ground_truth_patient.get("schemaVersion") != "2.0"
+    scenario_manifest = json.loads(
+        scenario_ground_truth_path.read_text(encoding="utf-8")
+    )
+    if not ground_truth_files or not scenario_ground_truth_is_covered(
+        ground_truth_directory, scenario_manifest
+    ):
+        if ground_truth_files:
+            ground_truth_directory = (
+                PROJECT_ROOT / "data" / "ground_truth" / run_id / "v2-scenarios"
+            )
+            existing_scenario_gt = (
+                sorted(ground_truth_directory.glob("*.json"))
+                if ground_truth_directory.is_dir()
+                else []
+            )
+            if existing_scenario_gt and not scenario_ground_truth_is_covered(
+                ground_truth_directory, scenario_manifest
             ):
                 raise RuntimeError(
-                    f"Existing ground truth is incomplete or has an unsupported schema: {path}"
+                    "Existing scenario ground truth does not match the injected FHIR "
+                    f"bundles: {ground_truth_directory}"
                 )
-        print(f"Using existing ground truth for Run ID {run_id}.")
+        else:
+            existing_scenario_gt = []
+        if not existing_scenario_gt:
+            run_checked([
+                "uv", "run", "--project", "agent", "python", "-m",
+                "hospital_agent.ground_truth", "--input-dir", str(fhir_directory),
+                "--output-dir", str(ground_truth_directory),
+            ])
+        ground_truth_files = sorted(ground_truth_directory.glob("*.json"))
+        if not scenario_ground_truth_is_covered(ground_truth_directory, scenario_manifest):
+            raise RuntimeError(
+                f"Ground truth is missing injected scenario resources: {ground_truth_directory}"
+            )
+    if not ground_truth_files:
+        raise RuntimeError(f"No ground-truth files were generated in {ground_truth_directory}")
+    for path in ground_truth_files:
+        try:
+            ground_truth_patient = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exception:
+            raise RuntimeError(
+                f"Ground truth is not valid JSON: {path}"
+            ) from exception
+        if (
+            not isinstance(ground_truth_patient, dict)
+            or ground_truth_patient.get("schemaVersion") != "2.0"
+        ):
+            raise RuntimeError(
+                f"Ground truth is incomplete or has an unsupported schema: {path}"
+            )
+    print(f"Using ground truth for Run ID {run_id}.")
 
     ensure_staged_bundles(fhir_directory, PROJECT_ROOT / "data" / "import" / "fhir")
     ids_result = subprocess.run(
@@ -282,6 +509,7 @@ def main() -> None:
         "uv", "run", "--project", "agent", "hospital-agent-benchmark", "generate",
         "--ground-truth-dir", str(ground_truth_directory),
         "--tasks-output", str(tasks_path), "--key-output", str(answer_key_path),
+        "--scenario-ground-truth", str(scenario_ground_truth_path),
     ]
     if args.task_limit:
         task_command.extend(["--limit", str(args.task_limit)])
@@ -303,7 +531,9 @@ def main() -> None:
     )
     if image.returncode:
         run_checked(["docker", "pull", runner_image])
-    run_checked(["docker", "compose", "up", "-d", "postgres", "hapi"])
+    run_checked(["docker", "compose", "up", "-d", "postgres"])
+    sync_database_role_passwords()
+    run_checked(["docker", "compose", "up", "-d", "hapi"])
     run_checked(["docker", "compose", "up", "--force-recreate", "hapi-importer"])
     run_checked(["docker", "compose", "up", "--build", "-d", "backend"])
     wait_for_http("HAPI FHIR", "http://localhost:8080/fhir/metadata")

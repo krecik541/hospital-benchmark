@@ -43,10 +43,55 @@ Przykład zawężenia badań laboratoryjnych:
 
 ## Analiza i zapis
 
-- `run_python_analysis` przyjmuje `code` i `data`, a następnie wykonuje kod
-  Python na przekazanych danych FHIR w efemerycznym, pozbawionym sieci
-  kontenerze Docker. Tool nie udostępnia plików hosta ani ground truth.
+- Narzędzia wyszukiwania FHIR zwracają tylko `data_ref` i liczbę rekordów, a nie
+  same zasoby. Wynik pozostaje w pamięci procesu agenta.
+- `run_python_analysis` przyjmuje `code` i `data_ref` otrzymany z wyszukiwania.
+  Agent przekazuje powiązane dane bezpośrednio do efemerycznego, pozbawionego
+  sieci kontenera Docker przez standardowe wejście — dane nie trafiają do
+  kontekstu modelu ani nie są przepisywane przez model. Referencje wygasają po
+  15 minutach; kontener nie ma dostępu do plików hosta ani ground truth.
+  Wydrukuj tylko krótkie fakty potrzebne do odpowiedzi, nie całe rekordy FHIR.
 - `create_observation`, `create_medicationrequest` i `create_servicerequest`
   przyjmują `patient_id` i `resource` (payload FHIR JSON). Zapis jest domyślnie
   wyłączony; wymaga `--allow-write` po stronie agenta oraz
   `FHIR_WRITES_ENABLED=true` po stronie backendu.
+
+## Wstrzyknięte scenariusze benchmarkowe
+
+Runner eksperymentu automatycznie tworzy osobny, deterministyczny zestaw
+scenariuszy i importuje dodatkowe zasoby FHIR razem z kohortą Synthea. Każdy
+pacjent otrzymuje najwyżej jeden scenariusz, aby przypadki nie mieszały sobie
+wzajemnie dowodów. Dostępne typy:
+
+- potencjalne działanie niepożądane zlecenia leku — oceniana jest chronologia,
+  nie udowodniona przyczynowość;
+- jawnie oznaczona w scenariuszu potencjalna interakcja dwóch fikcyjnych leków;
+- udokumentowane pomijanie dawek;
+- rozdzielone notatki o objawach i syntetyczny marker bez stawiania diagnozy;
+- sprzeczne albo zgodne notatki o statusie leku;
+- zalecenie kontrolnego pomiaru i sprawdzenie, czy zapis kontrolny istnieje.
+
+Własne notatki są `DocumentReference` z załącznikiem `text/plain`, zakodowanym
+Base64. Agent pobiera wynik przez `search_documentreferences` i dekoduje potrzebny
+tekst w sandboxie. Dodatkowe zlecenia leków i obserwacje są wyszukiwane ich
+standardowymi narzędziami.
+
+Przykład dla sześciu dodatnich i sześciu ujemnych przypadków (po jednym na typ):
+
+```text
+uv run --project agent python scripts/run_experiment.py --count 12 --seed 20261229 --scenario-difficulty hard --prepare-only
+```
+
+Typ scenariusza jest przypisywany cyklicznie. Dla 10 wariantów każdego typu i
+każdej polaryzacji użyj co najmniej `--count 120`; ten dobór zapewnia 10
+dodatnich i 10 ujemnych przypadków na każdy z sześciu typów. `easy`, `medium`,
+`hard` i `expert` dodają odpowiednio 0, 1, 3 i 5 nieistotnych notatek do
+każdego przypadku.
+
+Zasoby zasilające agenta są w
+`data/generated/<RunId>/fhir_scenarios`. Prywatne etykiety i oczekiwane
+cytowania zapisują się do `data/benchmark/private/<RunId>-scenario-ground-truth.json`;
+nie kopiuj ich do danych agenta. Wyniki tych zadań są oceniane tagami
+`facts` oraz dokładnymi cytowaniami `ResourceType/id`. Wszystkie kody leków i
+markery `hospital-benchmark.example` są fikcyjne i nie stanowią klinicznej bazy
+wiedzy ani porady medycznej.

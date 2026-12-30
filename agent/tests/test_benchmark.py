@@ -103,6 +103,45 @@ def test_generate_tasks_keeps_expected_ids_out_of_public_tasks(tmp_path) -> None
     ]
 
 
+def test_generate_tasks_adds_scenario_cases_without_leaking_answer_key(tmp_path) -> None:
+    ground_truth_dir = tmp_path / "ground_truth"
+    ground_truth_dir.mkdir()
+    (ground_truth_dir / "p1.json").write_text(json.dumps({
+        "patient": {"id": "p1"},
+        "facts": [{
+            "resourceType": "Patient",
+            "id": "p1",
+        }],
+    }), encoding="utf-8")
+    scenario_key = tmp_path / "scenario-key.json"
+    scenario_key.write_text(json.dumps({
+        "schemaVersion": "1.0",
+        "cases": [{
+            "id": "case-00001-adverse-drug-reaction",
+            "patient_id": "p1",
+            "category": "scenario_adverse_drug_reaction",
+            "prompt": "Review records and report a supported scenario finding.",
+            "expected": ["finding:potential_adverse_drug_reaction"],
+            "evidence": ["DocumentReference/note-1"],
+        }],
+    }), encoding="utf-8")
+
+    tasks, answer_key = generate_tasks(
+        ground_truth_dir,
+        scenario_ground_truth_path=scenario_key,
+    )
+
+    scenario_task = next(
+        task for task in tasks if task["category"] == "scenario_adverse_drug_reaction"
+    )
+    assert scenario_task["id"] == "p1-scenario-case-00001-adverse-drug-reaction"
+    assert "potential_adverse_drug_reaction" not in json.dumps(tasks)
+    assert answer_key[scenario_task["id"]] == {
+        "expected": ["finding:potential_adverse_drug_reaction"],
+        "evidence": ["DocumentReference/note-1"],
+    }
+
+
 def test_generate_tasks_creates_latest_numeric_observation_case(tmp_path) -> None:
     ground_truth_dir = tmp_path / "ground_truth"
     ground_truth_dir.mkdir()
@@ -333,6 +372,36 @@ def test_run_agent_uses_task_placeholders_and_parses_json() -> None:
     }
     assert elapsed["p1-condition-ids"] >= 0
     assert errors == {}
+
+
+def test_run_agent_checkpoints_responses_after_each_task(tmp_path) -> None:
+    tasks = [
+        {
+            "id": f"p1-task-{index}",
+            "patient_id": "p1",
+            "prompt": "Return JSON",
+            "answer_field": "facts",
+        }
+        for index in range(2)
+    ]
+    command = [
+        sys.executable,
+        "-c",
+        "import json,sys; print(json.dumps({'facts':[sys.argv[1]]}))",
+        "{task_id}",
+    ]
+    responses_output = tmp_path / "responses.json"
+
+    responses, _, errors = _run_agent(
+        tasks, command, 5, responses_output=responses_output
+    )
+
+    assert errors == {}
+    assert responses == {
+        "p1-task-0": {"facts": ["p1-task-0"]},
+        "p1-task-1": {"facts": ["p1-task-1"]},
+    }
+    assert json.loads(responses_output.read_text(encoding="utf-8")) == responses
 
 
 def test_compare_reports_requires_identical_task_suite() -> None:

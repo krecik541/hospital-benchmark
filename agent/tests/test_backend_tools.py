@@ -1,8 +1,9 @@
 import httpx
 import pytest
 
+from hospital_agent.analysis_data import get_analysis_data
 from hospital_agent.backend import BackendClient
-from hospital_agent.tools import create_agent_tools, create_fhir_tools
+from hospital_agent.tools import create_agent_tools, create_code_tool, create_fhir_tools
 
 
 def test_backend_client_sends_key_and_tool_name(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -34,13 +35,16 @@ def test_tool_closures_call_their_own_endpoints() -> None:
     calls = []
 
     class FakeBackend:
-        def invoke(self, tool_name: str, arguments: dict[str, object]) -> str:
+        def invoke(self, tool_name: str, arguments: dict[str, object]) -> dict[str, object]:
             calls.append((tool_name, arguments))
-            return tool_name
+            return {
+                "resourceType": "Bundle",
+                "entry": [{"resource": {"resourceType": "Observation", "id": "obs-1"}}],
+            }
 
     tools = {tool.name: tool for tool in create_fhir_tools(FakeBackend())}
-    assert tools["search_patients"].invoke({"patient_id": "p-1"}) == "search_patients"
-    assert tools["search_observations"].invoke(
+    patient_search = tools["search_patients"].invoke({"patient_id": "p-1"})
+    observation_search = tools["search_observations"].invoke(
         {
             "patient_id": "p-2",
             "code": "http://loinc.org|718-7",
@@ -49,7 +53,14 @@ def test_tool_closures_call_their_own_endpoints() -> None:
             "category": "laboratory",
             "sort": "date_desc",
         }
-    ) == "search_observations"
+    )
+    assert set(patient_search) == {"data_ref", "record_count", "expires_in_seconds"}
+    assert set(observation_search) == {"data_ref", "record_count", "expires_in_seconds"}
+    assert observation_search["record_count"] == 1
+    assert get_analysis_data(observation_search["data_ref"]) == {
+        "resourceType": "Bundle",
+        "entry": [{"resource": {"resourceType": "Observation", "id": "obs-1"}}],
+    }
     assert calls == [
         ("search_patients", {"patientId": "p-1"}),
         (
@@ -64,6 +75,37 @@ def test_tool_closures_call_their_own_endpoints() -> None:
             },
         ),
     ]
+
+
+def test_python_tool_transfers_referenced_fhir_data_without_model_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    data = {"resourceType": "Bundle", "entry": [{"id": "only-in-agent-memory"}]}
+
+    class FakeBackend:
+        def invoke(self, tool_name: str, arguments: dict[str, object]) -> dict[str, object]:
+            return data
+
+    search_tool = {tool.name: tool for tool in create_fhir_tools(FakeBackend())}[
+        "search_observations"
+    ]
+    search_result = search_tool.invoke({"patient_id": "p-1"})
+    received = {}
+    monkeypatch.setattr(
+        "hospital_agent.tools.run_python_analysis",
+        lambda code, tool_data: received.update(code=code, data=tool_data) or "ok",
+    )
+
+    result = create_code_tool().invoke(
+        {"code": "print(len(data['entry']))", "data_ref": search_result["data_ref"]}
+    )
+
+    assert "only-in-agent-memory" not in str(search_result)
+    assert received == {
+        "code": "print(len(data['entry']))",
+        "data": data,
+    }
+    assert result == "ok"
 
 
 def test_search_tools_expose_only_resource_relevant_filters() -> None:

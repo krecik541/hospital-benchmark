@@ -41,7 +41,10 @@ OPENAI_API_KEY=<klucz-modelu-lub-local>
 Skrypt tworzy losowe hasła PostgreSQL/HAPI i klucz API backendu, jeśli wartości
 w `.env` nadal są przykładowe. Nie udostępniaj `.env` ani nie umieszczaj klucza
 modelu w poleceniu. Dla lokalnego endpointu można pozostawić `local` jako klucz,
-jeśli endpoint tego wymaga. Zapis FHIR pozostaje domyślnie wyłączony.
+jeśli endpoint tego wymaga. Dla lokalnego Ollama pod `localhost:11434` agent
+używa natywnego API z kontekstem 16 384 tokenów, zamiast domyślnego kontekstu
+4 096 tokenów endpointu OpenAI-compatible. Zapis FHIR pozostaje domyślnie
+wyłączony.
 
 ## 2. Uruchom eksperyment
 
@@ -58,17 +61,33 @@ Skrypt automatycznie:
    oraz uruchamia właściwy launcher dla systemu operacyjnego; Gradle pobiera
    brakujące biblioteki i swoją dystrybucję;
 3. generuje kohortę, zapisuje seed, commit Synthea i pozostałe metadane;
-4. tworzy prywatny ground truth z oryginalnych bundli i bezpiecznie kopiuje
-   bund­le do katalogu importu, nie nadpisując istniejących danych;
-5. ustawia allowlistę identyfikatorów pacjentów w `.env`;
-6. generuje zadania benchmarku i prywatny klucz odpowiedzi;
-7. pobiera obraz sandboxa Python, jeśli nie ma go lokalnie, uruchamia
-   PostgreSQL, HAPI, importer i backend;
-8. uruchamia agenta i zapisuje raport oraz surowe odpowiedzi.
+4. zachowuje oryginalne bund­le Synthea, tworzy w `fhir_scenarios` osobne
+   bund­le z deterministycznie wstrzykniętymi przypadkami i odkłada ich
+   oczekiwane odpowiedzi w katalogu prywatnym;
+5. tworzy ground truth z bundli scenariuszowych i bezpiecznie kopiuje je do
+   katalogu importu, nie nadpisując istniejących danych; przy kopiowaniu usuwa
+   z kopii niepoprawne referencje `Location?...|null`, zachowując ich opis;
+6. ustawia allowlistę identyfikatorów pacjentów w `.env`;
+7. generuje zadania benchmarku i prywatny klucz odpowiedzi, łącząc zwykłe
+   zadania odtworzenia FHIR z zadaniami wstrzykniętych scenariuszy;
+8. pobiera obraz sandboxa Python, jeśli nie ma go lokalnie, uruchamia
+   PostgreSQL, synchronizuje hasła ról aplikacyjnych z aktualnym `.env`
+   (również dla istniejącego wolumenu), a następnie uruchamia HAPI, importer
+   i backend;
+9. uruchamia agenta i zapisuje raport oraz surowe odpowiedzi.
 
 Kohorta jest ograniczona do 500 pacjentów, zgodnie z limitem allowlisty
 backendu. Na końcu skrypt wypisze `Run ID` i ścieżki wyników. Dane i raporty są
 w `data/generated`, `data/ground_truth` oraz `data/benchmark`.
+
+Każda nowa kohorta powinna używać nowego ziarna (`--seed`). Ponowne użycie
+ziarna Synthea tworzy tych samych pacjentów, a staging celowo odrzuci inne
+bund­le z tymi samymi ID zamiast nadpisywać wcześniej przygotowane dane. Do
+porównania agentów nie generuj kohorty ponownie — użyj istniejącego `--run-id`.
+Scenariusze są przypisywane cyklicznie do pacjentów; `--scenario-difficulty`
+może mieć wartość `easy`, `medium`, `hard` lub `expert` (domyślnie `hard`).
+Ponowne użycie `Run ID` wymaga zachowania tego samego poziomu trudności, aby
+zadania i odpowiedzi pozostały identyczne.
 
 ### Próba przygotowawcza
 
@@ -79,9 +98,29 @@ i modelu:
 uv run --project agent python scripts/run_experiment.py --count 10 --seed 20261206 --prepare-only
 ```
 
+Przykład z jednym dodatnim i jednym ujemnym przypadkiem dla każdego z sześciu
+typów scenariuszy:
+
+```text
+uv run --project agent python scripts/run_experiment.py --count 12 --seed 20261229 --scenario-difficulty hard --prepare-only
+```
+
 Do krótszego sprawdzenia można dodać `--task-limit 20`. Ograniczony zestaw
 zadań nie jest porównywalny z pełnym; wszystkie oceniane agenty muszą dostać
 identyczny zestaw zadań.
+Runner wypisuje postęp osobno dla każdego zadania i zapisuje ukończone
+odpowiedzi na bieżąco w pliku `*-responses.json`. Pełny benchmark może długo
+działać, ponieważ zadania są wykonywane sekwencyjnie.
+
+Generator MVP obsługuje sześć scenariuszy: potencjalne działanie niepożądane
+leku, jawnie oznaczoną interakcję fikcyjnych leków, pomijanie dawek,
+niezdiagnozowany wzorzec objawów i pomiarów, sprzeczne informacje o leku oraz
+brak udokumentowanej kontroli. Przy `--count 120` powstaje 10 pozytywnych i 10
+negatywnych przykładów każdego typu. Kody i treści scenariuszy są fikcyjne:
+nie korzystają z klinicznej bazy interakcji i nie stanowią diagnozy ani porady.
+Prywatny klucz scenariuszy znajduje się w
+`data/benchmark/private/<RunId>-scenario-ground-truth.json`; nie udostępniaj go
+agentowi.
 
 ## 3. Porównaj agentów
 
@@ -194,3 +233,10 @@ Serwer MCP musi otrzymać w swoim środowisku `AGENT_API_KEY` i
 lokalnego środowiska badawczego, a nie izolacja dla złośliwych obciążeń
 wielodostępnych. Nie udostępniaj Dockerowi sekretów ani plików hosta i nie
 uruchamiaj kodu z niezaufanych promptów.
+
+Wyniki wyszukiwań FHIR są przechowywane w pamięci agenta i narzędziu wyszukiwania
+zwracają wyłącznie nieprzezroczysty `data_ref` oraz liczbę rekordów. Gdy agent
+wywoła `run_python_analysis` z tym odnośnikiem, agent przekazuje oryginalny JSON
+bezpośrednio do wejścia kontenera; rekordy nie są umieszczane w kontekście modelu.
+Referencje są ograniczone czasowo do 15 minut i mogą być użyte do kolejnych analiz
+w tym samym procesie agenta.

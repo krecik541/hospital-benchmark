@@ -4,6 +4,7 @@ from typing import Any, Literal
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
+from hospital_agent.analysis_data import get_analysis_data, store_analysis_data
 from hospital_agent.backend import BackendClient
 from hospital_agent.code_runner import run_python_analysis
 
@@ -173,8 +174,11 @@ FHIR_SEARCH_ARGUMENTS: dict[str, type[BaseModel]] = {
 
 class CodeAnalysisArguments(BaseModel):
     code: str = Field(description="Python code. Print the result to stdout.")
-    data: dict[str, Any] | list[Any] = Field(
-        description="Only the FHIR results needed for this analysis; no other files are mounted."
+    data_ref: str = Field(
+        description=(
+            "Opaque data_ref returned by a FHIR search tool. The corresponding records are "
+            "passed directly from agent memory to the Docker sandbox and are not sent to the model."
+        )
     )
 
 
@@ -187,7 +191,14 @@ def create_fhir_tools(
 
     tools = []
     for tool_name, description in tool_names.items():
-        def make_tool(tool_name: str) -> Callable[..., Any]:
+        tool_description = description
+        if tool_name.startswith("search_"):
+            tool_description += (
+                " Search results are kept out of the model context. The result contains an "
+                "opaque data_ref; pass it to run_python_analysis to inspect the records."
+            )
+
+        def make_tool(tool_name: str, tool_description: str) -> Callable[..., Any]:
             def invoke(**arguments: Any) -> Any:
                 api_names = {
                     "patient_id": "patientId",
@@ -199,7 +210,7 @@ def create_fhir_tools(
                     "class_code": "encounterClass",
                     "type_code": "typeCode",
                 }
-                return backend.invoke(
+                result = backend.invoke(
                     tool_name,
                     {
                         api_names.get(key, key): value
@@ -207,17 +218,26 @@ def create_fhir_tools(
                         if value is not None
                     },
                 )
+                if tool_name.startswith("search_"):
+                    reference = store_analysis_data(result)
+                    entries = result.get("entry") if isinstance(result, dict) else None
+                    return {
+                        "data_ref": reference,
+                        "record_count": len(entries) if isinstance(entries, list) else None,
+                        "expires_in_seconds": 900,
+                    }
+                return result
 
             invoke.__name__ = tool_name
-            invoke.__doc__ = description
+            invoke.__doc__ = tool_description
             return invoke
 
         # Capture the tool name in a factory so each closure routes to its own endpoint.
-        invoke = make_tool(tool_name)
+        invoke = make_tool(tool_name, tool_description)
         tools.append(StructuredTool.from_function(
             func=invoke,
             name=tool_name,
-            description=description,
+            description=tool_description,
             args_schema=(
                 FhirCreateArguments if tool_name.startswith("create_")
                 else FHIR_SEARCH_ARGUMENTS[tool_name]
@@ -228,15 +248,17 @@ def create_fhir_tools(
 
 
 def create_code_tool() -> StructuredTool:
-    def run_analysis(code: str, data: dict[str, Any] | list[Any]) -> str:
-        return run_python_analysis(code, data)
+    def run_analysis(code: str, data_ref: str) -> str:
+        return run_python_analysis(code, get_analysis_data(data_ref))
 
     return StructuredTool.from_function(
         func=run_analysis,
         name="run_python_analysis",
         description=(
-            "Run a short Python analysis on explicitly supplied FHIR results in a disposable, "
-            "network-isolated Docker container. Print results; do not pass unrelated data."
+            "Run a short Python analysis on FHIR results returned by a search tool. Pass its "
+            "data_ref; the data is transferred directly from agent memory to a disposable, "
+            "network-isolated Docker container and is never included in the model context. "
+            "Print only the concise facts needed to answer the task, not raw records."
         ),
         args_schema=CodeAnalysisArguments,
     )

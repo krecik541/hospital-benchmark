@@ -84,6 +84,30 @@ porównywane deterministycznie; ocena nie używa LLM jako sędziego.
 
 ## Granice obecnej implementacji
 
+### Prywatny klucz scenariuszy
+
+Runner może dołączyć do Synthea sześć deterministycznych, syntetycznych
+scenariuszy kontrolowanych: potencjalne działanie niepożądane, jawnie
+oznaczoną interakcję, niestosowanie się do dawkowania, wzorzec objawów bez
+diagnozy, sprzeczne notatki o statusie leku i brak udokumentowanej kontroli.
+Przypadki pozytywne i negatywne są przydzielane cyklicznie; każdy pacjent ma
+najwyżej jeden przypadek. Poziom trudności dodaje notatki rozpraszające.
+
+Wstrzyknięte FHIR zasoby trafiają do
+`data/generated/<RunId>/fhir_scenarios`, a manifest przypadków z oczekiwanymi
+tagami oraz cytowaniami pozostaje w
+`data/benchmark/private/<RunId>-scenario-ground-truth.json`. Generator zadań
+czyta ten manifest tylko po stronie ewaluatora i dopisuje publiczne polecenia
+bez etykiet. Oceniane tagi są porównywane jako zbiory, a źródła jako dokładne
+cytowania FHIR.
+
+To kontrolowane testy przepływu informacji i rozumowania nad treścią
+scenariusza, nie walidacja kliniczna. Leki, kody interakcji i markery są
+fikcyjne; związek przyczynowy nie jest uznawany za potwierdzony. Brak wpisu o
+kontroli jest oceniany wyłącznie w jawnie określonym, kompletnym zakresie
+syntetycznego scenariusza. Poziomy `easy`, `medium`, `hard` i `expert` dodają
+odpowiednio 0, 1, 3 i 5 nieistotnych notatek.
+
 Ground truth nie ocenia poprawności diagnozy, klinicznej istotności trendu ani
 przyczynowości. Brak zasobu oznacza tylko brak zapisu w dostarczonym zbiorze.
 Zadania cohort są ograniczone do jawnego statusu Condition i nie twierdzą, że

@@ -6,5 +6,9 @@ cohort task, search only the patient IDs listed in that task and assess each one
 Distinguish recorded facts from derived inferences, cite the FHIR resource type, logical ID, and
 date/code when available, and state when the record does not support a conclusion. Do not provide
 real-world diagnosis or treatment advice.
-Use Python only for bounded calculations over data already returned by tools; pass only the needed
-records to the code tool. Never claim that a calculation is verified if the tool fails."""
+FHIR search results are kept out of the model context. A search tool returns an opaque data_ref;
+when you need to inspect or calculate over those records, pass the reference and your Python code
+to run_python_analysis. The agent transfers the underlying data directly to the isolated container.
+Do not try to reproduce or request the records in chat. Print only concise facts needed to answer,
+not raw FHIR records. Use Python only for bounded calculations over tool results. Never claim that
+a calculation is verified if the tool fails."""
