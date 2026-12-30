@@ -1,0 +1,553 @@
+{
+  "agent": "model-a",
+  "categories": {
+    "clinical_fact_retrieval": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "cohort_identification_with_unknowns": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "cross_resource_encounter_reasoning": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "latest_observation_by_code_and_unit": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "medication_safety_reconciliation": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "patient_history_understanding": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "resource_retrieval": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "scenario_contradictory_records": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "scenario_medication_non_adherence": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "temporal_observation_trend": {
+      "f1": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  },
+  "completed_count": 0,
+  "created_at": "2026-12-29T22:43:31.605919+00:00",
+  "evidence": {
+    "f1": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+  },
+  "facts": {
+    "f1": 0.0,
+    "precision": 0.0,
+    "recall": 0.0
+  },
+  "mean_elapsed_seconds": 9.6586,
+  "scoring": "macro-average set precision, recall, and F1 per task and category",
+  "suite_hash": "59b766ecb725235ebb9465ea71b4705da4d166a7bde93ce709eb8cdbb050f5a2",
+  "task_count": 20,
+  "tasks": [
+    {
+      "category": "clinical_fact_retrieval",
+      "elapsed_seconds": 41.328,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 2,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 2,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-careplan-details"
+    },
+    {
+      "category": "cohort_identification_with_unknowns",
+      "elapsed_seconds": 8.563,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 201,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 6,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-patient-active-condition-cohort-37d1d8ab5f"
+    },
+    {
+      "category": "cross_resource_encounter_reasoning",
+      "elapsed_seconds": 7.797,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 511,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 28,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-encounter-cross-resource-links"
+    },
+    {
+      "category": "latest_observation_by_code_and_unit",
+      "elapsed_seconds": 7.765,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-observation-latest-by-code-057a305431"
+    },
+    {
+      "category": "medication_safety_reconciliation",
+      "elapsed_seconds": 7.938,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 18,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 6,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-medicationrequest-reconciliation"
+    },
+    {
+      "category": "patient_history_understanding",
+      "elapsed_seconds": 7.969,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 512,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 512,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-patient-longitudinal-history"
+    },
+    {
+      "category": "resource_retrieval",
+      "elapsed_seconds": 7.859,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 2,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 2,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-careplan-ids"
+    },
+    {
+      "category": "scenario_medication_non_adherence",
+      "elapsed_seconds": 7.984,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-scenario-case-00003-medication-non-adherence"
+    },
+    {
+      "category": "temporal_observation_trend",
+      "elapsed_seconds": 8.125,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 2,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "0a6ca471-6853-f91d-50c6-bd3804912e82",
+      "prediction": {},
+      "task_id": "0a6ca471-6853-f91d-50c6-bd3804912e82-observation-trend-057a305431"
+    },
+    {
+      "category": "clinical_fact_retrieval",
+      "elapsed_seconds": 7.937,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-careplan-details"
+    },
+    {
+      "category": "cross_resource_encounter_reasoning",
+      "elapsed_seconds": 8.125,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 306,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 29,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-encounter-cross-resource-links"
+    },
+    {
+      "category": "latest_observation_by_code_and_unit",
+      "elapsed_seconds": 8.0,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-observation-latest-by-code-0ef6e94070"
+    },
+    {
+      "category": "medication_safety_reconciliation",
+      "elapsed_seconds": 7.938,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 10,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 9,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-medicationrequest-reconciliation"
+    },
+    {
+      "category": "patient_history_understanding",
+      "elapsed_seconds": 7.828,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 307,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 307,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-patient-longitudinal-history"
+    },
+    {
+      "category": "resource_retrieval",
+      "elapsed_seconds": 7.828,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-careplan-ids"
+    },
+    {
+      "category": "scenario_contradictory_records",
+      "elapsed_seconds": 7.75,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-scenario-case-00005-contradictory-records"
+    },
+    {
+      "category": "temporal_observation_trend",
+      "elapsed_seconds": 7.844,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 10,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522",
+      "prediction": {},
+      "task_id": "16f8de95-26ac-9a8f-dcd7-9361cd683522-observation-trend-0ef6e94070"
+    },
+    {
+      "category": "clinical_fact_retrieval",
+      "elapsed_seconds": 8.469,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 3,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "5db673bc-9819-bbd6-d35b-0651180ee3e9",
+      "prediction": {},
+      "task_id": "5db673bc-9819-bbd6-d35b-0651180ee3e9-careplan-details"
+    },
+    {
+      "category": "cross_resource_encounter_reasoning",
+      "elapsed_seconds": 8.171,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 502,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 52,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "5db673bc-9819-bbd6-d35b-0651180ee3e9",
+      "prediction": {},
+      "task_id": "5db673bc-9819-bbd6-d35b-0651180ee3e9-encounter-cross-resource-links"
+    },
+    {
+      "category": "latest_observation_by_code_and_unit",
+      "elapsed_seconds": 7.953,
+      "error": "Agent exited with code 1: Traceback (most recent call last):\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\langchain_openai\\chat_models\\base.py\", line 2050, in _generate\n    raw_response = self.client.with_raw_response.create(**payload)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\macie\\Desktop\\magisterka\\IUI\\hospital-benchmark\\agent\\.venv\\Lib\\site-packages\\openai\\_legacy_response.py\", line 364, in wrapped\n    return cast(LegacyAPIRes",
+      "evidence": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "facts": {
+        "expected": 1,
+        "f1": 0.0,
+        "matched": 0,
+        "precision": 0.0,
+        "predicted": 0,
+        "recall": 0.0
+      },
+      "patient_id": "5db673bc-9819-bbd6-d35b-0651180ee3e9",
+      "prediction": {},
+      "task_id": "5db673bc-9819-bbd6-d35b-0651180ee3e9-observation-latest-by-code-057a305431"
+    }
+  ]
+}
